@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merry Christmas, Natalie 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #05070f;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff6e5;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    image-rendering: pixelated;
+    cursor: default;
+    display: block;
+  }
+  .hud {
+    position: fixed;
+    background: rgba(8, 12, 30, .88);
+    border: 3px solid #f8c537;
+    box-shadow: 4px 4px 0 #000;
+    padding: 8px 10px;
+    font-size: 10px;
+    line-height: 1.5;
+    z-index: 2;
+  }
+  #hint { left: 12px; bottom: 12px; }
+  #music {
+    right: 12px;
+    bottom: 12px;
+    cursor: pointer;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff6e5;
+    background: #c41e3a;
+  }
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 64px;
+    transform: translateX(-50%);
+    max-width: 90vw;
+    text-align: center;
+    background: #fff6e5;
+    color: #2a1d12;
+    border: 3px solid #2a1d12;
+    box-shadow: 4px 4px 0 #000;
+    padding: 12px 14px;
+    font-size: 10px;
+    line-height: 1.7;
+    z-index: 3;
+  }
+  #toast[hidden], #modal[hidden] { display: none; }
+  #modal {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 8, 20, .72);
+    padding: 16px;
+  }
+  .mbox {
+    background: #fff6e5;
+    color: #2a1d12;
+    border: 4px solid #2a1d12;
+    box-shadow: 6px 6px 0 #000;
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+    padding: 18px 20px;
+    text-align: left;
+  }
+  .mbox h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #c41e3a;
+    margin: 0 0 12px;
+  }
+  .mbox p {
+    font-family: 'VT323', monospace;
+    font-size: 26px;
+    line-height: 1.2;
+    margin: 0 0 10px;
+  }
+  .mbox p { white-space: pre-line; }
+  .pixel-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #fff6e5;
+    background: #c41e3a;
+    border: 0;
+    padding: 10px 12px;
+    cursor: pointer;
+    box-shadow: inset -4px -4px 0 #8a1427, inset 4px 4px 0 #ff6b7f, 4px 4px 0 #000;
+  }
+  .pixel-btn:active { transform: translate(2px, 2px); }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, stockings, a Christmas tree, a sleeping dog, a window showing snow, and a note on the floor"></canvas>
+
+<div id="hint" class="hud">CLICK AROUND TO EXPLORE</div>
+<div id="toast" hidden></div>
+<button id="music" class="hud" type="button">MUSIC: OFF</button>
+<audio id="bgm" src="music/last-christmas.mp3" loop preload="auto"></audio>
+
+<div id="modal" hidden>
+  <div class="mbox">
+    <h2 id="m-title"></h2>
+    <div id="m-body"></div>
+    <button class="pixel-btn" id="m-close" type="button">OK</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================
+   CONFIG — edit these!
+   ===================================================== */
+// Photos for the tree ornaments (put them in a "photos" folder next to index.html).
+const PHOTOS = [
+  'photos/1.jpg',
+  'photos/2.jpg',
+  'photos/3.jpg',
+  'photos/4.jpg',
+  'photos/5.jpg',
+];
+
+// A separate memory for each of the five ornaments, in the same order as PHOTOS.
+const ORNAMENT_MEMORIES = [
+  'Us gettig you leaves! They were good ass leaves hehe',
+  'RAHHHHHHHH',
+  'Moon room kissing photo? Yummyyyyy',
+  'Ballet time! I can not wait for so many more ballets as long as you explain to me what is happening!',
+  'Princess and fleetwood mac! U look so sexy as fleetwood mac ;)',
+];
+
+// Background music. Add your own copy of the song at this path (the file itself is not included).
+const MUSIC_TITLE = 'Last Christmas';
+
+// The note on the floor. Shown when clicked.
+const NOTE_TITLE = 'MERRY CHRISTMAS NATALIE, I LOVE YOU!';
+const NOTE_PARAS = [
+  'Hi my love Natalie,',
+  'Every ornament on this tree has a little memory of us that makes me so so squirmy and giddy. I love being ur boyfriend because u are so pretty and funny and silly.',
+  'You have been in such a festive mood recently and I love it so much so i wanted to put my comp sci degree to use and make something Christmasyyy!',
+  'Click around the scene to find more notes and little things :) hehe. Check the ornaments on the tree and your stocking by the fireplace.',
+  'You are my favorite girl in the world.',
+  '— Love, Colby',
+];
+
+// The four gifts in Natalie's stocking. Each opens its own message when clicked.
+const GIFT_NOTES = [
+  'I know we have been going through lots of yearning recently Nat, but i wanted to say that it is so so worth it to me and I would do this all over a hundred more times. Every moment I get with you reminds me why I love you so much. Seeing your pretty green eyes lit up by the Chrysler building, or talking with you over a smash burger in Manhattan, I love every second of all of it. Your kindness and lovingness made me realize so early on that you are someone that is worth going all in on. I can’t wait to so much more of loving you so very soon!',
+  'U are da prettiest girl in the whole world and omg i genuinely miss u so so much. I was talking to Marshall abt this and telling him that I met this girl who makes me yearn sooooo hard and he was like dude they actually chopped my balls off im incapable of feeling this. And i was like Marshall youre fat Marshall you gotta lose weight and he was like strike a man while hes down why dont you they took my balls and Im fat. Then I started crying and he was like are you crying cause u miss her or cause my story abt being fat with no balls touched you so much, to which i replied… both.',
+  `This is my list of my favorite things about Natalie Clyburn in no particular order
+
+She has the most gorgeous smile ever like I love when u are happy cause u smile and its like oh godddddd
+
+Natalie gives suchhhh good hugs they are like genuinely like heavenly
+
+U are soooo kinda and understanding and mature! I feel like I genuinely am so heard and loved and understood on a deep level because of how much u care and you also understand nuance so well and it means so much to be close to someone like u and most people never get this. I am soooo glad I met MY NATALIE CLYBURNNNN
+
+I like women who use my for my in unit washer and dryer
+
+Natalie is so so sexy ughhhhh her green eyes my god just kill meeeee
+
+Natalie puts in so much effort and I love all of the dates and things you come up with there is never a dull moment!!!
+
+You are so amazing in every way Natalie!!!!`,
+  'Merry Christmas my gorgeous gorgeous girlfrienddd. I wish we were in our christmas PJs right now by a christmas tree. I hope you have the best christmas ever in Vegas but I also hope we can spend a christmas together soon!!! Ughhh think of all the fun christmas stuff we could do!',
+];
+
+/* =====================================================
+   Setup
+   ===================================================== */
+const SW = 320, SH = 180;
+const CX = 166;                         // tree center x
+const TREE = { top: 28, bot: 146, max: 40 };
+const NOTE = { x: 224, y: 156 };        // the note on the floor
+const STOCK_N = { x: 22, y: 66 };       // Natalie's stocking, on the mantle
+const STOCK_C = { x: 62, y: 66 };       // Colby's stocking, on the mantle
+const GIFT_POS = [
+  { x: 21, y: 59, c: 0 },
+  { x: 29, y: 57, c: 1 },
+  { x: 37, y: 59, c: 2 },
+  { x: 45, y: 58, c: 3 },
+];
+const GIFT_COLS = [
+  { L: '#ff6b7f', B: '#e0354f', D: '#8a1427' },
+  { L: '#ffe38a', B: '#f8c537', D: '#b8861b' },
+  { L: '#7fc4ff', B: '#3aa0ff', D: '#1f5fa0' },
+  { L: '#e0b0ff', B: '#c77dff', D: '#7c3fb0' },
+];
+const STOCK_PAL = {
+  natalie: { body: '#c41e3a', light: '#ff6b7f', dark: '#8a1427', outline: '#2a0a12' },
+  colby:   { body: '#1f7a43', light: '#4fbf78', dark: '#0f4d2a', outline: '#06241a' },
+};
+const TREE_PAL = {
+  light: '#3fae6a', mid: '#24884f', dark: '#15603a', deep: '#0f4a2c',
+  outline: '#0a2e1a', snow: '#f4f8ff',
+};
+const PAL_NEAR = { light: '#3fae6a', mid: '#24884f', dark: '#15603a', snow: '#eaf2ff' };
+const PAL_FAR  = { light: '#3d6f86', mid: '#2c5870', dark: '#1e3f57', snow: '#cfe0f7' };
+const ORN_COLORS = ['#f8c537', '#ff6b7f', '#4dc3ff', '#ff8ae0', '#fff6e5'];
+const LIGHT_COLS = ['#ff4d4d', '#f8c537', '#4dc3ff', '#fff6e5'];
+
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function px(c, x, y, color, w = 1, h = 1) {
+  c.fillStyle = color;
+  c.fillRect(Math.round(x), Math.round(y), w, h);
+}
+function circle(c, cx, cy, r, color) {
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++)
+      if (x * x + y * y <= r * r) px(c, cx + x, cy + y, color);
+}
+function ellipse(c, cx, cy, rx, ry, color) {
+  for (let y = -ry; y <= ry; y++)
+    for (let x = -rx; x <= rx; x++)
+      if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) px(c, cx + x, cy + y, color);
+}
+
+// Draws a small pixel sprite on its own canvas, then adds a dark outline around it
+function hexRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function makeSprite(w, h, draw, outlineHex) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d');
+  draw(c);
+  const img = c.getImageData(0, 0, w, h);
+  const d = img.data;
+  const src = new Uint8ClampedArray(d);
+  const [r, g, b] = hexRgb(outlineHex);
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (src[i + 3] !== 0) continue;
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        if (src[(ny * w + nx) * 4 + 3] > 0) {
+          d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+          break;
+        }
+      }
+    }
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+
+// A lying-down dog with its head on its paws, facing left
+const DOG = makeSprite(42, 26, c => {
+  const G = '#c98a3e', D = '#9a6128', L = '#e0a862', B = '#6b3f22';
+  const K = '#e8b070', N = '#2a1d12', R = '#c41e3a', Y = '#f8c537';
+  // Body and haunch
+  ellipse(c, 22, 13, 16, 6, G);
+  px(c, 9, 8, L, 18, 1);
+  px(c, 10, 17, D, 20, 1);
+  ellipse(c, 31, 12, 6, 6, D);
+  ellipse(c, 30, 11, 4, 4, G);
+  px(c, 27, 16, D, 6, 1);
+  px(c, 25, 20, K, 8, 2);
+  // Chest and head
+  ellipse(c, 11, 14, 7, 6, G);
+  ellipse(c, 8, 10, 6, 5, G);
+  px(c, 5, 6, L, 3, 1);
+  // Snout and nose
+  px(c, 0, 11, K, 6, 5);
+  px(c, 0, 11, N, 2, 2);
+  px(c, 2, 15, D, 4, 1);
+  // Closed eye and floppy ear
+  px(c, 7, 9, N, 3, 1);
+  px(c, 11, 5, B, 3, 8);
+  px(c, 11, 12, B, 2, 1);
+  // Front paws stretched forward
+  px(c, 2, 19, G, 9, 3);
+  px(c, 0, 21, K, 5, 2);
+  px(c, 10, 19, D, 6, 3);
+  // Tail with a cream tip
+  px(c, 36, 16, G, 4, 2);
+  px(c, 39, 13, G, 2, 4);
+  px(c, 38, 10, '#fff6e5', 3, 2);
+  // Red collar with gold tag
+  px(c, 14, 12, R, 2, 7);
+  px(c, 14, 19, Y, 2, 2);
+}, '#2a1205');
+
+/* ----- Tree shape ----- */
+function treeHalf(y) {
+  const t = (y - TREE.top) / (TREE.bot - TREE.top);
+  return Math.round(TREE.max * Math.pow(Math.max(0, t), 1.7));
+}
+function halfAt(y) {
+  if (y < TREE.top || y > TREE.bot) return -1;
+  return treeHalf(y);
+}
+
+const ORNS = [];
+{
+  const r = rng(3);
+  let tries = 0;
+  while (ORNS.length < 5 && tries < 4000) {
+    tries++;
+    const y = 60 + Math.floor(r() * 74);
+    const h = halfAt(y);
+    if (h < 10) continue;
+    const x = CX + Math.round((r() * 2 - 1) * (h - 6));
+    if (ORNS.some(o => Math.hypot(o.x - x, o.y - y) < 18)) continue;
+    ORNS.push({ x, y, idx: ORNS.length, color: ORN_COLORS[ORNS.length] });
+  }
+}
+const LIGHTS = [];
+{
+  const r = rng(5);
+  let tries = 0;
+  while (LIGHTS.length < 20 && tries < 4000) {
+    tries++;
+    const y = 40 + Math.floor(r() * 100);
+    const h = halfAt(y);
+    if (h < 4) continue;
+    LIGHTS.push({ x: CX + Math.round((r() * 2 - 1) * (h - 2)), y });
+  }
+}
+
+const WIN_FLAKES = Array.from({ length: 40 }, () => ({
+  x: 218 + Math.random() * 90,
+  y: 18 + Math.random() * 82,
+  s: 0.2 + Math.random() * 0.4,
+  d: Math.random() * Math.PI * 2,
+  big: Math.random() < 0.2,
+}));
+
+const PHOTO_IMGS = PHOTOS.map(src => {
+  const im = new Image();
+  im.onload = () => drawStatic();
+  im.src = src;
+  return im;
+});
+
+const scene = document.getElementById('scene');
+scene.width = SW;
+scene.height = SH;
+const sctx = scene.getContext('2d');
+sctx.imageSmoothingEnabled = false;
+
+const base = document.createElement('canvas');
+base.width = SW;
+base.height = SH;
+const bctx = base.getContext('2d');
+bctx.imageSmoothingEnabled = false;
+
+/* =====================================================
+   Pixel fonts
+   ===================================================== */
+const FONT5 = {
+  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  I: [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+  N: ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
+  R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+  S: [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  Y: ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+};
+function drawBigText(c, str, x, y, color, shadow) {
+  let cx = x;
+  for (const ch of str) {
+    if (ch === ' ') { cx += 4; continue; }
+    FONT5[ch].forEach((row, ry) => [...row].forEach((v, rx) => {
+      if (v === '#') {
+        px(c, cx + rx + 1, y + ry + 1, shadow);
+        px(c, cx + rx, y + ry, color);
+      }
+    }));
+    cx += 6;
+  }
+}
+const GLYPH3 = {
+  A: [".#.", "#.#", "###", "#.#", "#.#"],
+  B: ["##.", "#.#", "##.", "#.#", "##."],
+  C: [".##", "#..", "#..", "#..", ".##"],
+  E: ["###", "#..", "##.", "#..", "###"],
+  I: ["###", ".#.", ".#.", ".#.", "###"],
+  L: ["#..", "#..", "#..", "#..", "###"],
+  N: ["#.#", "##.", "#.#", "#.#", "#.#"],
+  O: ["###", "#.#", "#.#", "#.#", "###"],
+  T: ["###", ".#.", ".#.", ".#.", ".#."],
+  Y: ["#.#", "#.#", ".#.", ".#.", ".#."],
+};
+function drawSmallText(c, str, cx, y, color) {
+  const w = str.length * 4 - 1;
+  let x = Math.round(cx - w / 2);
+  for (const ch of str) {
+    GLYPH3[ch].forEach((row, ry) => [...row].forEach((v, rx) => {
+      if (v === '#') px(c, x + rx, y + ry, color);
+    }));
+    x += 4;
+  }
+}
+
+/* =====================================================
+   Cabin
+   ===================================================== */
+function pine(c, x, base, h, pal) {
+  const maxHalf = Math.max(2, Math.round(h * 0.34));
+  for (let i = 0; i < h; i++) {
+    const t = i / h;
+    const tier = Math.min(2, Math.floor(t * 3));
+    const w = t * 3 - tier;
+    const half = Math.round((0.25 + 0.75 * w) * ((tier + 1) / 3) * maxHalf);
+    const y = base - h + i;
+    for (let dx = -half; dx <= half; dx++) {
+      let col = dx < -half * 0.3 ? pal.light : (dx > half * 0.4 ? pal.dark : pal.mid);
+      if (w > 0.85 && (dx + i) % 2 === 0) col = pal.snow;
+      px(c, x + dx, y, col);
+    }
+  }
+  px(c, x, base, '#4a2a16', 1, 2);
+}
+
+function drawWall(c) {
+  for (let y = 6; y < 132; y++) {
+    const band = Math.floor((y - 6) / 8);
+    const w = (y - 6) % 8;
+    const base = band % 2 ? '#a86b35' : '#9a6030';
+    let col;
+    if (w === 0) col = '#c98a4e';
+    else if (w === 6) col = '#6e4424';
+    else if (w === 7) col = '#d9c39a';
+    else col = base;
+    px(c, 0, y, col, SW, 1);
+  }
+  px(c, 0, 6, '#7a4a26', 6, 126);
+  px(c, 314, 6, '#7a4a26', 6, 126);
+  for (let band = 0; band < 16; band++) {
+    const y = 6 + band * 8 + 2;
+    px(c, 1, y, '#e0a862', 3, 3);
+    px(c, 316, y, '#e0a862', 3, 3);
+  }
+  px(c, 0, 0, '#3a2418', SW, 5);
+  px(c, 0, 5, '#5a3a28', SW, 1);
+  for (let x = 20; x < SW; x += 48) px(c, x, 5, '#4a2a16', 3, 3);
+}
+
+function drawWindow(c) {
+  px(c, 212, 12, '#e6d2b0', 101, 94);
+  for (let y = 18; y < 84; y++) {
+    const t = (y - 18) / 66;
+    const top = [10, 16, 40], bot = [50, 66, 116];
+    const col = top.map((v, i) => Math.round(v + (bot[i] - v) * t));
+    px(c, 218, y, `rgb(${col[0]},${col[1]},${col[2]})`, 90, 1);
+  }
+  for (let x = 218; x < 308; x++) {
+    const g = 84 + Math.round(Math.sin(x * 0.1) * 1);
+    px(c, x, g, '#eef4ff', 1, 100 - g);
+  }
+  const r = rng(31);
+  for (let i = 0; i < 20; i++) px(c, 220 + r() * 86, 20 + r() * 40, '#fff6e5');
+
+  pine(c, 236, 92, 16, PAL_FAR);
+  pine(c, 284, 90, 22, PAL_FAR);
+
+  px(c, 261, 18, '#e6d2b0', 3, 82);
+  px(c, 218, 57, '#e6d2b0', 90, 3);
+  px(c, 224, 22, '#ffffff', 2, 1);
+  px(c, 223, 23, '#ffffff', 2, 1);
+  px(c, 222, 24, '#ffffff', 2, 1);
+
+  drawBigText(c, 'MERRY CHRISTMAS', 219, 26, '#ffd34d', '#2a1d12');
+  drawBigText(c, 'NATALIE', 242, 36, '#ffd34d', '#2a1d12');
+
+  px(c, 212, 101, '#2a1d12', 101, 1);
+  px(c, 206, 105, '#e6d2b0', 112, 4);
+  px(c, 206, 109, '#8a5530', 112, 2);
+}
+
+function drawFloor(c) {
+  for (let y = 136; y < SH; y++) px(c, 0, y, '#8a5a32', SW, 1);
+  for (let y = 136, b = 0; y < SH; y += 6, b++) {
+    px(c, 0, y, '#6e4424', SW, 1);
+    const off = (b % 2) * 16;
+    for (let x = off; x < SW; x += 32) px(c, x, y + 1, '#6e4424', 1, 5);
+  }
+  px(c, 0, 132, '#e6d2b0', SW, 4);
+  px(c, 0, 135, '#b89a70', SW, 1);
+}
+
+function drawRug(c) {
+  const cx = 84, cy = 164, rx = 64, ry = 12;
+  for (let y = cy - ry; y <= cy + ry; y++)
+    for (let x = cx - rx; x <= cx + rx; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry;
+      const d = dx * dx + dy * dy;
+      if (d <= 1) {
+        const col = d > 0.84 ? '#f8c537' : (d > 0.6 ? '#a02035' : '#8a1427');
+        px(c, x, y, col);
+      }
+    }
+}
+
+function drawFireplace(c) {
+  const r = rng(9);
+  for (let row = 0; row < 14; row++) {
+    const y = 66 + row * 5;
+    let x = 14 + ((row % 2) ? 0 : -6);
+    while (x < 110) {
+      const w = 10 + Math.floor(r() * 5);
+      const shade = ['#8c8478', '#7d766b', '#9a9284', '#857e72'][Math.floor(r() * 4)];
+      const x0 = Math.max(14, x), x1 = Math.min(110, x + w);
+      if (x1 > x0) px(c, x0, y, shade, x1 - x0, 4);
+      px(c, x0, y + 4, '#5a544a', x1 - x0, 1);
+      x += w;
+    }
+  }
+  px(c, 26, 104, '#1a0f0a', 66, 32);
+  px(c, 27, 105, '#3a2418', 64, 30);
+  px(c, 36, 127, '#5a3418', 44, 4);
+  px(c, 40, 123, '#6b3f22', 36, 4);
+  px(c, 8, 136, '#9a9284', 104, 4);
+  px(c, 8, 140, '#6e675c', 104, 2);
+  px(c, 8, 60, '#8a5530', 104, 6);
+  px(c, 8, 60, '#a8703f', 104, 1);
+  px(c, 8, 65, '#2a1d12', 104, 1);
+}
+
+function drawWoodpile(c) {
+  for (let row = 0; row < 4; row++) {
+    const y = 120 + row * 4;
+    px(c, 114, y, '#7a4a26', 12, 4);
+    px(c, 114, y, '#2a1d12', 12, 1);
+    px(c, 115, y + 1, '#e0a862', 2, 2);
+    px(c, 123, y + 1, '#e0a862', 2, 2);
+  }
+}
+
+function drawLantern(c, x) {
+  px(c, x, 6, '#2a1d12', 1, 8);
+  px(c, x - 2, 13, '#8a5530', 5, 1);
+  px(c, x - 2, 14, '#2a1d12', 5, 7);
+  px(c, x - 1, 15, '#ffd34d', 3, 5);
+  px(c, x - 2, 21, '#8a5530', 5, 1);
+}
+
+/* ----- Stockings and gifts ----- */
+function drawStockBounds(r) {
+  if (r < 8) return [0, 31];
+  if (r < 23) return [3, 27];
+  if (r < 28) return [3, 30];
+  if (r < 32) return [6, 30];
+  if (r < 35) return [9, 27];
+  return [12, 22];
+}
+function drawStocking(c, x, y, p, name) {
+  px(c, x + 15, y - 4, '#c9a86a', 2, 4);
+  for (let r = 0; r < 36; r++) {
+    const [lo, hi] = drawStockBounds(r);
+    for (let xx = lo; xx <= hi; xx++) {
+      let col;
+      if (r < 8) col = '#fff6e5';
+      else if (xx <= lo + 2) col = p.light;
+      else if (xx >= hi - 2) col = p.dark;
+      else col = p.body;
+      if (r === 0 || r === 7 || r === 35 || xx === lo || xx === hi) col = p.outline;
+      px(c, x + xx, y + r, col);
+    }
+  }
+  drawSmallText(c, name, x + 16, y + 1, p.body);
+}
+function drawGift(c, x, y, g) {
+  px(c, x, y + 2, g.L, 8, 2);
+  px(c, x, y + 4, g.B, 8, 4);
+  px(c, x + 6, y + 4, g.D, 2, 4);
+  px(c, x, y + 7, g.D, 8, 1);
+  px(c, x + 3, y + 2, '#ffd34d', 2, 6);
+  px(c, x + 1, y, '#ffd34d', 2, 2);
+  px(c, x + 5, y, '#ffd34d', 2, 2);
+  px(c, x + 3, y + 1, '#fff6e5', 2, 1);
+}
+
+/* ----- Christmas tree ----- */
+function drawTree(c) {
+  // Stump at the base, under the skirt of the tree
+  px(c, CX - 10, 146, 20, 10, '#5a3418');
+  px(c, CX - 10, 146, 20, 2, '#c8905a');
+  px(c, CX - 10, 146, 2, 10, '#7a4a26');
+  px(c, CX - 6, 150, 12, 1, '#4a2a16');
+  px(c, CX - 4, 153, 6, 1, '#4a2a16');
+  px(c, CX - 14, 156, 28, 2, '#eef4ff');
+
+  // Concave silhouette with drooping branch tiers every 16 rows
+  for (let y = TREE.top; y <= TREE.bot; y++) {
+    const h = treeHalf(y);
+    const m = (y - TREE.top) % 16;
+    const ext = m >= 12 ? m - 11 : 0;
+    const L = h + ext;
+    const R = h + Math.max(0, ext - 1);
+    for (let x = -L; x <= R; x++) {
+      let col;
+      if (x === -L || x === R) col = TREE_PAL.outline;
+      else if (x < -L * 0.4) col = TREE_PAL.light;
+      else if (x > R * 0.4) col = TREE_PAL.dark;
+      else col = TREE_PAL.mid;
+      if (col !== TREE_PAL.outline && (x * 2 + y) % 11 === 0) col = TREE_PAL.deep;
+      if (col !== TREE_PAL.outline && m === 15 && (x + 1) % 3 !== 0) col = TREE_PAL.snow;
+      px(c, CX + x, y, col);
+    }
+  }
+
+  // Star
+  c.globalAlpha = 0.25;
+  circle(c, CX, 18, 5, '#f8c537');
+  c.globalAlpha = 1;
+  [[0, -3], [0, -2], [0, -1], [0, 1], [0, 2], [0, 3],
+   [-3, 0], [-2, 0], [-1, 0], [1, 0], [2, 0], [3, 0],
+   [-1, -1], [1, -1], [-1, 1], [1, 1]]
+    .forEach(([dx, dy]) => px(c, CX + dx, 18 + dy, '#ffd34d'));
+  px(c, CX, 18, '#fff6e5');
+
+  // Five photo ornaments
+  for (const o of ORNS) {
+    px(c, o.x, o.y - 5, '#ffd34d', 1, 2);
+    px(c, o.x - 3, o.y - 3, o.color, 7, 7);
+    const img = PHOTO_IMGS[o.idx % PHOTO_IMGS.length];
+    if (img && img.complete && img.naturalWidth > 0) {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      c.imageSmoothingEnabled = true;
+      c.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side,
+                  o.x - 2, o.y - 2, 5, 5);
+      c.imageSmoothingEnabled = false;
+    } else {
+      px(c, o.x - 2, o.y - 2, '#c41e3a', 5, 5);
+      px(c, o.x - 1, o.y - 1, '#fff6e5', 1, 1);
+    }
+  }
+}
+
+function drawPresents(c) {
+  drawGift(c, 134, 143, GIFT_COLS[1]);
+  drawGift(c, 186, 146, GIFT_COLS[2]);
+}
+
+function drawNote(c, x, y) {
+  px(c, x + 2, y + 17, '#9fb3da', 26, 2);
+  px(c, x, y, '#5a3418', 26, 17);
+  px(c, x + 1, y + 1, '#fff6e5', 24, 15);
+  for (const ly of [3, 6, 9]) px(c, x + 4, y + ly + 1, '#b9a27a', 18, 1);
+  circle(c, x + 13, y + 12, 2, '#c41e3a');
+  px(c, x + 12, y + 11, '#ff6b7f');
+}
+
+function drawStatic() {
+  const c = bctx;
+  c.clearRect(0, 0, SW, SH);
+  drawWall(c);
+  drawWindow(c);
+  drawFloor(c);
+  drawWoodpile(c);
+  drawRug(c);
+  drawFireplace(c);
+  drawStocking(c, STOCK_N.x, STOCK_N.y, STOCK_PAL.natalie, 'NATALIE');
+  drawStocking(c, STOCK_C.x, STOCK_C.y, STOCK_PAL.colby, 'COLBY');
+  GIFT_POS.forEach(g => drawGift(c, g.x, g.y, GIFT_COLS[g.c]));
+  drawTree(c);
+  drawPresents(c);
+  c.drawImage(DOG, 26, 146);
+  drawNote(c, NOTE.x, NOTE.y);
+}
+
+/* =====================================================
+   Animated overlay
+   ===================================================== */
+function sparkle(c, x, y) {
+  px(c, x, y, '#fff6e5');
+  px(c, x - 1, y, '#ffd34d');
+  px(c, x + 1, y, '#ffd34d');
+  px(c, x, y - 1, '#ffd34d');
+  px(c, x, y + 1, '#ffd34d');
+}
+const Z_GLYPH = ["###", "..#", ".#.", "#..", "###"];
+const LANTERN_X = [98, 190];
+
+function frame() {
+  const t = performance.now();
+  sctx.drawImage(base, 0, 0);
+
+  for (let i = 0; i < 23; i++) {
+    const col = LIGHT_COLS[(i + Math.floor(t / 400)) % LIGHT_COLS.length];
+    px(sctx, 6 + i * 14, 7, col, 2, 2);
+  }
+
+  LANTERN_X.forEach((x, i) => {
+    sctx.globalAlpha = 0.14 + 0.04 * Math.sin(t / 180 + i);
+    circle(sctx, x, 18, 9, '#ffd34d');
+    sctx.globalAlpha = 1;
+    px(sctx, x - 1, 15, (Math.floor(t / 300) + i) % 2 ? '#ffd34d' : '#ffe98a', 3, 5);
+  });
+
+  LIGHTS.forEach((L, i) => px(sctx, L.x, L.y, LIGHT_COLS[(i + Math.floor(t / 450)) % LIGHT_COLS.length]));
+
+  sctx.globalAlpha = 0.10 + 0.04 * Math.sin(t / 200);
+  px(sctx, 26, 104, '#ff9a3c', 66, 32);
+  sctx.globalAlpha = 1;
+  for (let x = 34; x <= 84; x++) {
+    const h = 8 + 3 * Math.sin(t / 140 + x * 0.9) + 2 * Math.sin(t / 57 + x * 1.7);
+    const hh = Math.max(2, Math.round(h));
+    px(sctx, x, 130 - hh, '#ff6b1a', 1, hh);
+    const mh = Math.max(1, Math.round(hh * 0.6));
+    px(sctx, x, 130 - mh, '#ffb13b', 1, mh);
+    const ch = Math.max(1, Math.round(hh * 0.3));
+    px(sctx, x, 130 - ch, '#ffe98a', 1, ch);
+  }
+
+  sctx.save();
+  sctx.beginPath();
+  sctx.rect(218, 18, 90, 82);
+  sctx.clip();
+  for (const f of WIN_FLAKES) {
+    f.y += f.s;
+    f.d += 0.02;
+    f.x += Math.sin(f.d) * 0.2;
+    if (f.y > 100) { f.y = 18; f.x = 218 + Math.random() * 90; }
+    const sz = f.big ? 2 : 1;
+    px(sctx, f.x, f.y, '#ffffff', sz, sz);
+  }
+  sctx.restore();
+
+  for (let k = 0; k < 2; k++) {
+    const phase = ((t / 1400) + k * 0.5) % 1;
+    const zy = Math.round(146 - phase * 16);
+    const zx = 36 + k * 6;
+    Z_GLYPH.forEach((row, ry) => [...row].forEach((v, rx) => {
+      if (v === '#') px(sctx, zx + rx, zy + ry, '#fff6e5');
+    }));
+  }
+
+  const ay = NOTE.y - 12 + Math.round(Math.sin(t / 250) * 1.5);
+  const ax = NOTE.x + 13;
+  px(sctx, ax - 2, ay, '#ffd34d', 5, 1);
+  px(sctx, ax - 1, ay + 1, '#ffd34d', 3, 1);
+  px(sctx, ax, ay + 2, '#ffd34d', 1, 1);
+  if (Math.floor(t / 300) % 3 === 0) sparkle(sctx, NOTE.x - 3, NOTE.y - 2);
+  if (Math.floor(t / 300) % 3 === 1) sparkle(sctx, NOTE.x + 28, NOTE.y + 15);
+
+  requestAnimationFrame(frame);
+}
+
+/* =====================================================
+   Clicking the scene
+   ===================================================== */
+function toLogical(e) {
+  const r = scene.getBoundingClientRect();
+  const s = Math.min(r.width / SW, r.height / SH);
+  const ox = (r.width - SW * s) / 2;
+  const oy = (r.height - SH * s) / 2;
+  return { x: (e.clientX - r.left - ox) / s, y: (e.clientY - r.top - oy) / s };
+}
+function inRect(x, y, x1, y1, x2, y2) {
+  return x >= x1 && x <= x2 && y >= y1 && y <= y2;
+}
+function hitAt(x, y) {
+  if (inRect(x, y, NOTE.x - 3, NOTE.y - 16, NOTE.x + 30, NOTE.y + 20)) return { type: 'note' };
+  for (let i = 0; i < GIFT_POS.length; i++) {
+    const g = GIFT_POS[i];
+    if (inRect(x, y, g.x - 1, g.y - 1, g.x + 9, g.y + 9)) return { type: 'gift', i };
+  }
+  if (inRect(x, y, STOCK_N.x, 62, STOCK_N.x + 31, 102)) return { type: 'stockN' };
+  if (inRect(x, y, STOCK_C.x, 62, STOCK_C.x + 31, 102)) return { type: 'stockC' };
+  if (inRect(x, y, 206, 10, 318, 109)) return { type: 'window' };
+  if (inRect(x, y, 14, 60, 110, 140)) return { type: 'fireplace' };
+  if (inRect(x, y, 24, 146, 70, 172)) return { type: 'dog' };
+  if (inRect(x, y, 126, 139, 142, 151) || inRect(x, y, 180, 142, 194, 154)) return { type: 'presents' };
+  for (const lx of LANTERN_X) {
+    if (inRect(x, y, lx - 3, 6, lx + 3, 22)) return { type: 'lantern' };
+  }
+  for (const o of ORNS) {
+    if (Math.hypot(o.x - x, o.y - y) <= 5) return { type: 'orn', o };
+  }
+  if (inRect(x, y, CX - 40, TREE.top, CX + 40, TREE.bot)) return { type: 'tree' };
+  return null;
+}
+
+scene.addEventListener('mousemove', e => {
+  const p = toLogical(e);
+  scene.style.cursor = hitAt(p.x, p.y) ? 'pointer' : 'default';
+});
+scene.addEventListener('click', e => {
+  const p = toLogical(e);
+  const h = hitAt(p.x, p.y);
+  if (!h) return;
+  switch (h.type) {
+    case 'note':
+      showModal(NOTE_TITLE, NOTE_PARAS, null);
+      break;
+    case 'gift':
+      showModal(`GIFT ${h.i + 1} OF ${GIFT_NOTES.length}`, [GIFT_NOTES[h.i]], null);
+      break;
+    case 'stockN':    toast("Natalie's stocking! Ooooh what are those gifts in there! Maybe a new pair of running shoes :)"); break;
+    case 'stockC':    toast("Colby's stocking! Hopefully someone puts some cuddles from Natalie Clyburn in here"); break;
+    case 'window':    toast("Snowing outside fr fr. Just like when we take a snow day date to Yale ahhhh."); break;
+    case 'fireplace': toast("Imagine being cuddled up by this fire in our onesies eeeeeekkk"); break;
+    case 'dog':       toast("This is rufus. Rufus is sleeping let him sleep!"); break;
+    case 'presents':  toast('There are christmas pajamas in here, open them at the lake house :)'); break;
+    case 'lantern':   toast('Home sweet home.'); break;
+    case 'orn': {
+      const i = h.o.idx;
+      showModal('A MEMORY', [ORNAMENT_MEMORIES[i % ORNAMENT_MEMORIES.length]], PHOTOS[i % PHOTOS.length]);
+      break;
+    }
+    case 'tree':      toast('Click an ornament to see a memory twin!!!'); break;
+  }
+});
+
+/* =====================================================
+   Toasts and modal
+   ===================================================== */
+const toastEl = document.getElementById('toast');
+const modal = document.getElementById('modal');
+const mTitle = document.getElementById('m-title');
+const mBody = document.getElementById('m-body');
+
+let toastTimer = null;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2800);
+}
+function showModal(title, paras, imgSrc) {
+  mTitle.textContent = title;
+  mBody.innerHTML = '';
+  if (imgSrc) {
+    const img = document.createElement('img');
+    img.src = imgSrc;
+    img.alt = '';
+    img.style.cssText = 'display:block;max-width:100%;margin:0 auto 12px;image-rendering:pixelated;border:3px solid #2a1d12;';
+    img.onerror = () => img.remove();
+    mBody.appendChild(img);
+  }
+  paras.forEach(t => {
+    const p = document.createElement('p');
+    p.textContent = t;
+    mBody.appendChild(p);
+  });
+  modal.hidden = false;
+}
+function closeModal() { modal.hidden = true; }
+document.getElementById('m-close').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+/* =====================================================
+   Background music
+   Plays music/last-christmas.mp3 from the same folder.
+   Browsers only start audio after a click, so use the button.
+   ===================================================== */
+const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('music');
+bgm.addEventListener('error', () => {
+  if (bgm.dataset.failed) return;
+  toast('Add your copy of the song at music/last-christmas.mp3 to hear it.');
+  bgm.dataset.failed = '1';
+});
+musicBtn.addEventListener('click', async () => {
+  if (bgm.paused) {
+    try {
+      await bgm.play();
+      musicBtn.textContent = 'MUSIC: ON';
+    } catch (err) {
+      toast('Add your copy of the song at music/last-christmas.mp3 to hear it.');
+    }
+  } else {
+    bgm.pause();
+    musicBtn.textContent = 'MUSIC: OFF';
+  }
+});
+
+/* =====================================================
+   Start
+   ===================================================== */
+drawStatic();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

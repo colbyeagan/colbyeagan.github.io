@@ -111,7 +111,7 @@
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, stockings, a Christmas tree, a sleeping dog, a window showing snow, and a note on the floor"></canvas>
+<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, stockings, a Christmas tree with a toy train circling it, a sleeping dog, a window showing snow, and a note on the floor"></canvas>
 
 <div id="hint" class="hud">CLICK AROUND TO EXPLORE</div>
 <div id="toast" hidden></div>
@@ -193,6 +193,9 @@ const TREE = { top: 28, bot: 146, max: 40 };
 const NOTE = { x: 224, y: 156 };        // the note on the floor
 const STOCK_N = { x: 22, y: 66 };       // Natalie's stocking, on the mantle
 const STOCK_C = { x: 62, y: 66 };       // Colby's stocking, on the mantle
+const WREATH = { x: 60, y: 34, r: 18 };  // wreath above the fireplace
+const TRACK = { cx: CX, cy: 148, rx: 52, ry: 14 };  // toy train track around the tree
+const TRAIN_W = 38, TRAIN_H = 11;
 const GIFT_POS = [
   { x: 21, y: 59, c: 0 },
   { x: 29, y: 57, c: 1 },
@@ -310,6 +313,30 @@ const DOG = makeSprite(42, 26, c => {
   px(c, 14, 12, R, 2, 7);
   px(c, 14, 19, Y, 2, 2);
 }, '#2a1205');
+
+// Toy train engine and two cars, facing right (flipped when moving left)
+const TRAIN = makeSprite(TRAIN_W, TRAIN_H, c => {
+  c.translate(1, 1);
+  // Green car
+  px(c, 0, 2, '#1f7a43', 11, 5);
+  px(c, 2, 3, '#ffd34d', 3, 2);
+  px(c, 7, 3, '#ffd34d', 3, 2);
+  // Blue car
+  px(c, 12, 2, '#3aa0ff', 11, 5);
+  px(c, 14, 3, '#ffe38a', 3, 2);
+  px(c, 19, 3, '#ffe38a', 3, 2);
+  // Engine boiler and cab
+  px(c, 24, 3, '#c41e3a', 12, 4);
+  px(c, 29, 0, '#c41e3a', 7, 3);
+  px(c, 30, 1, '#ffd34d', 3, 1);
+  px(c, 24, 3, '#f8c537', 12, 1);
+  // Smokestack
+  px(c, 25, 0, '#2a1d12', 2, 3);
+  // Wheels and couplings
+  [1, 6, 13, 18, 25, 30].forEach(x => px(c, x, 7, '#2a1d12', 2, 2));
+  px(c, 11, 5, '#2a1d12', 2, 1);
+  px(c, 23, 5, '#2a1d12', 1, 1);
+}, '#1a1208');
 
 /* ----- Tree shape ----- */
 function treeHalf(y) {
@@ -528,6 +555,38 @@ function drawRug(c) {
     }
 }
 
+function drawTrack(c) {
+  const { cx, cy, rx, ry } = TRACK;
+  for (let i = 0; i < 720; i++) {
+    const a = (i / 720) * Math.PI * 2;
+    const x = cx + rx * Math.cos(a);
+    const y = cy + ry * Math.sin(a);
+    px(c, x, y, '#7a7a85');
+    px(c, x, y + 1, '#7a7a85');
+    if (i % 12 === 0) px(c, x - 2, y, 5, 1, '#6b3f22');
+  }
+}
+
+function drawWreath(c, cx, cy, r) {
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++) {
+      const d = Math.sqrt(x * x + y * y);
+      if (d <= r && d > r - 6) {
+        let col = (x + y < 0) ? '#2e8f52' : (y > 0 ? '#0f4d2a' : '#1f7a43');
+        if ((x * 3 + y * 5) % 4 === 0) col = '#0a3a20';
+        px(c, cx + x, cy + y, col);
+      }
+    }
+  [0.5, 1.5, 2.6, 3.6, 4.8, 5.6].forEach(a => {
+    px(c, cx + Math.round(Math.cos(a) * (r - 1.5)), cy + Math.round(Math.sin(a) * (r - 1.5)), '#ff3b4f', 3, 3);
+  });
+  // Red bow at the bottom
+  px(c, cx - 2, cy + r, 4, 3, '#c41e3a');
+  px(c, cx - 4, cy + r + 1, 2, 2, '#c41e3a');
+  px(c, cx + 2, cy + r + 1, 2, 2, '#c41e3a');
+  px(c, cx - 1, cy + r + 1, 2, 1, '#f8c537');
+}
+
 function drawFireplace(c) {
   const r = rng(9);
   for (let row = 0; row < 14; row++) {
@@ -682,11 +741,15 @@ function drawStatic() {
   const c = bctx;
   c.clearRect(0, 0, SW, SH);
   drawWall(c);
+  drawLantern(c, 98);
+  drawLantern(c, 190);
   drawWindow(c);
   drawFloor(c);
-  drawWoodpile(c);
   drawRug(c);
+  drawTrack(c);
+  drawWoodpile(c);
   drawFireplace(c);
+  drawWreath(c, WREATH.x, WREATH.y, WREATH.r);
   drawStocking(c, STOCK_N.x, STOCK_N.y, STOCK_PAL.natalie, 'NATALIE');
   drawStocking(c, STOCK_C.x, STOCK_C.y, STOCK_PAL.colby, 'COLBY');
   GIFT_POS.forEach(g => drawGift(c, g.x, g.y, GIFT_COLS[g.c]));
@@ -708,6 +771,41 @@ function sparkle(c, x, y) {
 }
 const Z_GLYPH = ["###", "..#", ".#.", "#..", "###"];
 const LANTERN_X = [98, 190];
+let trainTheta = 0;
+let trainBox = null;   // where the train is on screen right now (null when hidden behind the tree)
+
+function drawTrainOverlay(t) {
+  trainTheta += 0.012;
+  const cosT = Math.cos(trainTheta), sinT = Math.sin(trainTheta);
+  const px0 = TRACK.cx + TRACK.rx * cosT;
+  const py0 = TRACK.cy + TRACK.ry * sinT;
+  const x = Math.round(px0 - TRAIN_W / 2);
+  const y = Math.round(py0 - TRAIN_H / 2);
+  const movingLeft = sinT > 0;                       // front of the track, heading left
+  const hiddenBehindTree = sinT < 0 && Math.abs(px0 - CX) < 36;
+
+  if (hiddenBehindTree) { trainBox = null; return; }
+  trainBox = { x, y };
+
+  // Smoke puffs from the stack
+  const stackX = movingLeft ? x + (TRAIN_W - 26) : x + 26;
+  for (let k = 0; k < 3; k++) {
+    const ph = ((t / 900) + k / 3) % 1;
+    sctx.globalAlpha = 1 - ph;
+    px(sctx, stackX + ph * 3 * (movingLeft ? -1 : 1), y - 2 - ph * 12, '#d9d4c8', 2, 2);
+  }
+  sctx.globalAlpha = 1;
+
+  if (movingLeft) {
+    sctx.save();
+    sctx.translate(x + TRAIN_W / 2, y + TRAIN_H / 2);
+    sctx.scale(-1, 1);
+    sctx.drawImage(TRAIN, -TRAIN_W / 2, -TRAIN_H / 2);
+    sctx.restore();
+  } else {
+    sctx.drawImage(TRAIN, x, y);
+  }
+}
 
 function frame() {
   const t = performance.now();
@@ -739,6 +837,8 @@ function frame() {
     const ch = Math.max(1, Math.round(hh * 0.3));
     px(sctx, x, 130 - ch, '#ffe98a', 1, ch);
   }
+
+  drawTrainOverlay(t);
 
   sctx.save();
   sctx.beginPath();
@@ -788,6 +888,7 @@ function inRect(x, y, x1, y1, x2, y2) {
   return x >= x1 && x <= x2 && y >= y1 && y <= y2;
 }
 function hitAt(x, y) {
+  if (trainBox && inRect(x, y, trainBox.x, trainBox.y, trainBox.x + TRAIN_W, trainBox.y + TRAIN_H)) return { type: 'train' };
   if (inRect(x, y, NOTE.x - 3, NOTE.y - 16, NOTE.x + 30, NOTE.y + 20)) return { type: 'note' };
   for (let i = 0; i < GIFT_POS.length; i++) {
     const g = GIFT_POS[i];
@@ -795,6 +896,7 @@ function hitAt(x, y) {
   }
   if (inRect(x, y, STOCK_N.x, 62, STOCK_N.x + 31, 102)) return { type: 'stockN' };
   if (inRect(x, y, STOCK_C.x, 62, STOCK_C.x + 31, 102)) return { type: 'stockC' };
+  if (inRect(x, y, WREATH.x - WREATH.r - 2, WREATH.y - WREATH.r - 2, WREATH.x + WREATH.r + 2, WREATH.y + WREATH.r + 4)) return { type: 'wreath' };
   if (inRect(x, y, 206, 10, 318, 109)) return { type: 'window' };
   if (inRect(x, y, 14, 60, 110, 140)) return { type: 'fireplace' };
   if (inRect(x, y, 24, 146, 70, 172)) return { type: 'dog' };
@@ -818,6 +920,8 @@ scene.addEventListener('click', e => {
   const h = hitAt(p.x, p.y);
   if (!h) return;
   switch (h.type) {
+    case 'train':     toast('Trainnnnn'); break;
+    case 'wreath':    toast('Element Brooklyn wreath scented candle?'); break;
     case 'note':
       showModal(NOTE_TITLE, NOTE_PARAS, null);
       break;

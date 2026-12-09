@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merry Christmas, Natalie 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=MedievalSharp&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <style>
   html, body {
     margin: 0;
@@ -60,8 +60,8 @@
     line-height: 1.7;
     z-index: 3;
   }
-  #toast[hidden], #modal[hidden] { display: none; }
-  #modal {
+  #toast[hidden], #modal[hidden], #book-modal[hidden] { display: none; }
+  #modal, #book-modal {
     position: fixed;
     inset: 0;
     z-index: 5;
@@ -97,6 +97,58 @@
     margin: 0 0 10px;
   }
   .mbox p { white-space: pre-line; }
+
+  /* Gothic scribe book */
+  .gothic {
+    background: radial-gradient(ellipse at center, #2e1a26 0%, #140a14 85%);
+    color: #e6d9bd;
+    border: 4px solid #6b5a3a;
+    box-shadow: 0 0 0 2px #140a14, 0 0 0 4px #6b5a3a, 0 0 40px rgba(140, 20, 40, .5);
+    font-family: 'MedievalSharp', cursive;
+    max-width: 560px;
+  }
+  .gothic h2 {
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 32px;
+    line-height: 1.2;
+    color: #c9a84a;
+    text-align: center;
+    letter-spacing: 1px;
+    border-bottom: 1px solid #6b5a3a;
+    padding-bottom: 8px;
+    margin: 0 0 14px;
+    text-shadow: 0 0 8px #5a0a14;
+  }
+  .gothic p {
+    font-family: 'MedievalSharp', cursive;
+    font-size: 19px;
+    line-height: 1.55;
+    color: #e6d9bd;
+    margin: 0 0 10px;
+  }
+  .gothic .dropcap {
+    float: left;
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 66px;
+    line-height: .8;
+    color: #b0182a;
+    padding: 6px 8px 0 0;
+    text-shadow: 0 0 6px #5a0a14;
+  }
+  .gothic .book-nav {
+    font-family: 'MedievalSharp', cursive;
+    font-size: 16px;
+    color: #c9a84a;
+    margin-top: 14px;
+  }
+  .gothic .pixel-btn {
+    font-family: 'MedievalSharp', cursive;
+    font-size: 16px;
+    background: #4a0c18;
+    box-shadow: inset -4px -4px 0 #2a0610, inset 4px 4px 0 #7a1a2e, 4px 4px 0 #000;
+    color: #e6d9bd;
+  }
+
   .pixel-btn {
     font-family: 'Press Start 2P', monospace;
     font-size: 10px;
@@ -107,11 +159,20 @@
     cursor: pointer;
     box-shadow: inset -4px -4px 0 #8a1427, inset 4px 4px 0 #ff6b7f, 4px 4px 0 #000;
   }
+  .pixel-btn:disabled { opacity: .4; cursor: default; }
   .pixel-btn:active { transform: translate(2px, 2px); }
+  .book-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 9px;
+  }
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, stockings, a Christmas tree with a toy train circling it, a sleeping dog, a window showing snow, and a note on the floor"></canvas>
+<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, a burgundy candle and a Carolina blue mug on the window sill, a gothic book leaning against the window, stockings, a Christmas tree with a toy train circling it, a sleeping dog, a wreath with lights, picture frames on the wall, and a note on the floor"></canvas>
 
 <div id="hint" class="hud">CLICK AROUND TO EXPLORE</div>
 <div id="toast" hidden></div>
@@ -123,6 +184,19 @@
     <h2 id="m-title"></h2>
     <div id="m-body"></div>
     <button class="pixel-btn" id="m-close" type="button">OK</button>
+  </div>
+</div>
+
+<div id="book-modal" hidden>
+  <div class="mbox gothic">
+    <h2 id="bk-title"></h2>
+    <div id="bk-body"></div>
+    <div class="book-nav">
+      <button class="pixel-btn" id="bk-prev" type="button">PREV</button>
+      <span id="bk-count"></span>
+      <button class="pixel-btn" id="bk-next" type="button">NEXT</button>
+    </div>
+    <button class="pixel-btn" id="bk-close" type="button" style="margin-top:12px">CLOSE BOOK</button>
   </div>
 </div>
 
@@ -139,6 +213,13 @@ const PHOTOS = [
   'photos/5.jpg',
 ];
 
+// The two picture frames on the wall. Put each photo in the "photos" folder and list it here.
+// Until a photo exists, the frame shows a plain pink square.
+const PICTURE_FRAMES = [
+  { src: 'photos/frame1.png', caption: 'Look at that face ur making ahhhhh' },
+  { src: 'photos/frame2.png', caption: 'Horse lover goals' },
+];
+
 // A separate memory for each of the five ornaments, in the same order as PHOTOS.
 const ORNAMENT_MEMORIES = [
   'Us getting you leaves! They were good ass leaves hehe',
@@ -146,6 +227,17 @@ const ORNAMENT_MEMORIES = [
   'Moon room kissing photo? Yummyyyyy',
   'Ballet time! I can not wait for so many more ballets as long as you explain to me what is happening!',
   'Princess and fleetwood mac! U look so sexy as fleetwood mac ;)',
+];
+
+// The book leaning on the window sill. Paste the first pages of your own copy of the book into
+// BOOK_PAGES, one entry per page (a blank line inside an entry starts a new paragraph).
+// The placeholder pages below are original text, not the book itself.
+const BOOK_TITLE = 'Harry Potter and the Sorcerers Stone';
+const BOOK_PAGES = [
+  'The Boy Who Lived\n\nMr. and Mrs. Dursley, of number four, Privet Drive, were proud to say that they were perfectly normal, thank you very much. They were the last people you’d expect to be involved in anything strange or mysterious, because they just didn’t hold with such nonsense.\n\nBut one small girl with a red scarf did notice, and she was not the least bit surprised.',
+  'Mr. Dursley was the director of a firm called Grunnings, which made drills. He was a big, beefy man with hardly any neck, although he did have a very large mustache. Mrs. Dursley was thin and blonde and had nearly twice the usual amount of neck, which came in very useful as she spent so much of her time craning over garden fences, spying on the neighbors. The Dursleys had a small son called Dudley and in their opinion there was no finer boy anywhere."',
+  'The Dursleys had everything they wanted, but they also had a secret, and their greatest fear was that somebody would discover it. They didn’t think they could bear it if anyone found out about the Potters. Mrs. Potter was Mrs. Dursley’s sister, but they hadn’t met for several years; in fact, Mrs. Dursley pretended she didn’t have a sister, because her sister and her good-for-nothing husband were as unDursleyish as it was possible to be. The Dursleys shuddered to think what the neighbors would say if the Potters arrived in the street. The Dursleys knew that the Potters had a small son, too, but they had never even seen him. This boy was another good reason for keeping the Potters away; they didn’t want Dudley mixing with a child like that.',
+  'Read the rest of the book to Colby Eagan while the laundry runs in his in unit washer-dryer'
 ];
 
 // Background music. Add your own copy of the song at this path (the file itself is not included).
@@ -191,11 +283,21 @@ const SW = 320, SH = 180;
 const CX = 166;                         // tree center x
 const TREE = { top: 28, bot: 146, max: 40 };
 const NOTE = { x: 224, y: 156 };        // the note on the floor
+const BOOK = { x: 222, y: 105, lean: -0.3 };  // book on the window sill: bottom centre sits on the sill (y 105)
+const BOOK_H = 15;
 const STOCK_N = { x: 22, y: 66 };       // Natalie's stocking, on the mantle
 const STOCK_C = { x: 62, y: 66 };       // Colby's stocking, on the mantle
-const WREATH = { x: 60, y: 34, r: 18 };  // wreath above the fireplace
-const TRACK = { cx: CX, cy: 148, rx: 52, ry: 14 };  // toy train track around the tree
+const CANDLE = { x: 97, y: 44 };        // burgundy candle on the mantle (top-left corner)
+const CUP = { x: 292, y: 93 };          // Carolina blue mug on the window sill (top-left corner)
+const WREATH = { x: 60, y: 34, r: 18 }; // wreath above the fireplace
+const TRACK = { cx: CX, cy: 145, rx: 52, ry: 14 };  // toy train track around the tree
 const TRAIN_W = 38, TRAIN_H = 11;
+// Picture frames on the wall, either side of the top of the tree
+const FRAME_SIZE = 26;
+const FRAME_POS = [
+  { x: 118, y: 30 },
+  { x: 178, y: 30 },
+];
 const GIFT_POS = [
   { x: 21, y: 59, c: 0 },
   { x: 29, y: 57, c: 1 },
@@ -314,25 +416,49 @@ const DOG = makeSprite(42, 26, c => {
   px(c, 14, 19, Y, 2, 2);
 }, '#2a1205');
 
+// A standing dark gothic book (spine on the left, page edges on the right), drawn upright
+// and tilted in the scene so it leans against the window
+const BOOK_UPRIGHT = makeSprite(7, BOOK_H, c => {
+  px(c, 0, 0, '#2b0f1f', 5, BOOK_H);      // dark cover
+  px(c, 0, 0, '#4a1d36', 1, BOOK_H);      // spine highlight
+  px(c, 5, 1, '#e6d2b0', 2, BOOK_H - 2);  // page edges
+  px(c, 1, 3, '#c9a84a', 3, 1);           // gold bands
+  px(c, 1, 11, '#c9a84a', 3, 1);
+  px(c, 2, 7, '#d8cfc0', 1, 2);           // silver clasp
+  px(c, 3, 13, '#8a0f1f', 1, 2);          // red ribbon bookmark
+}, '#120812');
+
+// Carolina blue mug: thin white rims top and bottom, Carolina blue middle, handle on the right
+const CUP_SPRITE = makeSprite(12, 12, c => {
+  const BLUE = '#4b9cd3', HI = '#8cc8ee', SH = '#2d7ab0', WHITE = '#ffffff';
+  for (let y = 0; y < 12; y++) {
+    for (let x = 0; x < 9; x++) {
+      if (y === 0 || y === 11) { px(c, x, y, WHITE); continue; }
+      let col = BLUE;
+      if (x <= 1) col = HI;
+      else if (x >= 7) col = SH;
+      px(c, x, y, col);
+    }
+  }
+  px(c, 9, 3, 2, 1, BLUE);
+  px(c, 10, 4, 1, 4, BLUE);
+  px(c, 9, 8, 2, 1, BLUE);
+}, '#1a2a3a');
+
 // Toy train engine and two cars, facing right (flipped when moving left)
 const TRAIN = makeSprite(TRAIN_W, TRAIN_H, c => {
   c.translate(1, 1);
-  // Green car
   px(c, 0, 2, '#1f7a43', 11, 5);
   px(c, 2, 3, '#ffd34d', 3, 2);
   px(c, 7, 3, '#ffd34d', 3, 2);
-  // Blue car
   px(c, 12, 2, '#3aa0ff', 11, 5);
   px(c, 14, 3, '#ffe38a', 3, 2);
   px(c, 19, 3, '#ffe38a', 3, 2);
-  // Engine boiler and cab
   px(c, 24, 3, '#c41e3a', 12, 4);
   px(c, 29, 0, '#c41e3a', 7, 3);
   px(c, 30, 1, '#ffd34d', 3, 1);
   px(c, 24, 3, '#f8c537', 12, 1);
-  // Smokestack
   px(c, 25, 0, '#2a1d12', 2, 3);
-  // Wheels and couplings
   [1, 6, 13, 18, 25, 30].forEach(x => px(c, x, 7, '#2a1d12', 2, 2));
   px(c, 11, 5, '#2a1d12', 2, 1);
   px(c, 23, 5, '#2a1d12', 1, 1);
@@ -375,6 +501,17 @@ const LIGHTS = [];
   }
 }
 
+// Blinking lights strung around the wreath, kept inside the green ring
+const WREATH_LIGHTS = [];
+for (let i = 0; i < 14; i++) {
+  const a = (i / 14) * Math.PI * 2;
+  if (Math.sin(a) > 0.7) continue;          // skip the bow at the bottom
+  WREATH_LIGHTS.push({
+    x: Math.round(WREATH.x + Math.cos(a) * (WREATH.r - 3)),
+    y: Math.round(WREATH.y + Math.sin(a) * (WREATH.r - 3)),
+  });
+}
+
 const WIN_FLAKES = Array.from({ length: 40 }, () => ({
   x: 218 + Math.random() * 90,
   y: 18 + Math.random() * 82,
@@ -387,6 +524,13 @@ const PHOTO_IMGS = PHOTOS.map(src => {
   const im = new Image();
   im.onload = () => drawStatic();
   im.src = src;
+  return im;
+});
+
+const FRAME_IMGS = PICTURE_FRAMES.map(f => {
+  const im = new Image();
+  im.onload = () => drawStatic();
+  im.src = f.src;
   return im;
 });
 
@@ -531,6 +675,28 @@ function drawWindow(c) {
   px(c, 206, 109, '#8a5530', 112, 2);
 }
 
+// A wooden picture frame with a cream mat and the photo inside
+function drawPictureFrame(c, pos, i) {
+  const x = pos.x, y = pos.y, S = FRAME_SIZE;
+  px(c, x + S / 2 - 1, y - 3, '#c0c0c8', 2, 2);   // nail
+  px(c, x, y, '#2a1d12', S, S);                    // outline
+  px(c, x + 1, y + 1, '#8a5530', S - 2, S - 2);    // wood
+  px(c, x + 2, y + 2, '#2a1d12', S - 4, S - 4);    // inner edge
+  px(c, x + 3, y + 3, '#fff6e5', S - 6, S - 6);    // cream mat
+  const ix = x + 4, iy = y + 4, iw = S - 8, ih = S - 8;
+  const img = FRAME_IMGS[i];
+  if (img && img.complete && img.naturalWidth > 0) {
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    c.imageSmoothingEnabled = true;
+    c.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side,
+                ix, iy, iw, ih);
+    c.imageSmoothingEnabled = false;
+  } else {
+    px(c, ix, iy, '#f2c6cf', iw, ih);
+    px(c, ix + Math.floor(iw / 2) - 1, iy + Math.floor(ih / 2), '#c41e3a', 2, 1);
+  }
+}
+
 function drawFloor(c) {
   for (let y = 136; y < SH; y++) px(c, 0, y, '#8a5a32', SW, 1);
   for (let y = 136, b = 0; y < SH; y += 6, b++) {
@@ -612,22 +778,19 @@ function drawFireplace(c) {
   px(c, 8, 65, '#2a1d12', 104, 1);
 }
 
-function drawWoodpile(c) {
-  for (let row = 0; row < 4; row++) {
-    const y = 120 + row * 4;
-    px(c, 114, y, '#7a4a26', 12, 4);
-    px(c, 114, y, '#2a1d12', 12, 1);
-    px(c, 115, y + 1, '#e0a862', 2, 2);
-    px(c, 123, y + 1, '#e0a862', 2, 2);
-  }
-}
-
-function drawLantern(c, x) {
-  px(c, x, 6, '#2a1d12', 1, 8);
-  px(c, x - 2, 13, '#8a5530', 5, 1);
-  px(c, x - 2, 14, '#2a1d12', 5, 7);
-  px(c, x - 1, 15, '#ffd34d', 3, 5);
-  px(c, x - 2, 21, '#8a5530', 5, 1);
+// Burgundy candle sitting on the mantle: all burgundy, with a dark wick
+function drawCandle(c) {
+  const { x, y } = CANDLE;
+  px(c, x, y, '#2a0610', 12, 16);          // dark outline
+  px(c, x + 1, y + 1, '#7a1a2e', 10, 14);  // burgundy body
+  px(c, x + 1, y + 1, '#4a0c18', 10, 1);   // darker top edge
+  px(c, x + 2, y + 3, '#9a2a40', 1, 11);   // soft highlight
+  px(c, x + 9, y + 3, '#4a0c18', 1, 11);   // shade on the right
+  px(c, x + 4, y + 6, '#5e1426', 4, 1);    // subtle band
+  px(c, x + 4, y + 10, '#5e1426', 4, 1);
+  px(c, x + 1, y + 13, '#4a0c18', 10, 2);  // bottom band
+  px(c, x, y + 15, '#2a0a10', 12, 1);      // shadow on the mantle
+  px(c, x + 6, y - 2, 1, 3, '#2a1d12');    // wick
 }
 
 /* ----- Stockings and gifts ----- */
@@ -664,6 +827,24 @@ function drawGift(c, x, y, g) {
   px(c, x + 1, y, '#ffd34d', 2, 2);
   px(c, x + 5, y, '#ffd34d', 2, 2);
   px(c, x + 3, y + 1, '#fff6e5', 2, 1);
+}
+
+function drawLantern(c, x) {
+  px(c, x, 6, '#2a1d12', 1, 8);
+  px(c, x - 2, 13, '#8a5530', 5, 1);
+  px(c, x - 2, 14, '#2a1d12', 5, 7);
+  px(c, x - 1, 15, '#ffd34d', 3, 5);
+  px(c, x - 2, 21, '#8a5530', 5, 1);
+}
+
+function drawWoodpile(c) {
+  for (let row = 0; row < 4; row++) {
+    const y = 120 + row * 4;
+    px(c, 114, y, '#7a4a26', 12, 4);
+    px(c, 114, y, '#2a1d12', 12, 1);
+    px(c, 115, y + 1, '#e0a862', 2, 2);
+    px(c, 123, y + 1, '#e0a862', 2, 2);
+  }
 }
 
 /* ----- Christmas tree ----- */
@@ -737,6 +918,20 @@ function drawNote(c, x, y) {
   px(c, x + 12, y + 11, '#ff6b7f');
 }
 
+// The Carolina blue mug on the window sill
+function drawCup(c) {
+  c.drawImage(CUP_SPRITE, CUP.x, CUP.y);
+}
+
+// The gothic book leaning against the window, sitting on the sill
+function drawLeaningBook(c) {
+  c.save();
+  c.translate(BOOK.x, BOOK.y);          // pivot at the bottom centre, on the sill
+  c.rotate(BOOK.lean);                  // tilted so the top leans against the window frame
+  c.drawImage(BOOK_UPRIGHT, -3, -BOOK_H);
+  c.restore();
+}
+
 function drawStatic() {
   const c = bctx;
   c.clearRect(0, 0, SW, SH);
@@ -744,12 +939,16 @@ function drawStatic() {
   drawLantern(c, 98);
   drawLantern(c, 190);
   drawWindow(c);
+  drawCup(c);
+  drawLeaningBook(c);
   drawFloor(c);
   drawRug(c);
   drawTrack(c);
   drawWoodpile(c);
   drawFireplace(c);
+  drawCandle(c);
   drawWreath(c, WREATH.x, WREATH.y, WREATH.r);
+  FRAME_POS.forEach((pos, i) => drawPictureFrame(c, pos, i));
   drawStocking(c, STOCK_N.x, STOCK_N.y, STOCK_PAL.natalie, 'NATALIE');
   drawStocking(c, STOCK_C.x, STOCK_C.y, STOCK_PAL.colby, 'COLBY');
   GIFT_POS.forEach(g => drawGift(c, g.x, g.y, GIFT_COLS[g.c]));
@@ -781,13 +980,12 @@ function drawTrainOverlay(t) {
   const py0 = TRACK.cy + TRACK.ry * sinT;
   const x = Math.round(px0 - TRAIN_W / 2);
   const y = Math.round(py0 - TRAIN_H / 2);
-  const movingLeft = sinT > 0;                       // front of the track, heading left
+  const movingLeft = sinT > 0;
   const hiddenBehindTree = sinT < 0 && Math.abs(px0 - CX) < 36;
 
   if (hiddenBehindTree) { trainBox = null; return; }
   trainBox = { x, y };
 
-  // Smoke puffs from the stack
   const stackX = movingLeft ? x + (TRAIN_W - 26) : x + 26;
   for (let k = 0; k < 3; k++) {
     const ph = ((t / 900) + k / 3) % 1;
@@ -807,6 +1005,42 @@ function drawTrainOverlay(t) {
   }
 }
 
+// Flickering flame on the candle: a warm glow, then layered flame shapes that sway
+function drawCandleFlame(t) {
+  const { x, y } = CANDLE;
+  const fx = x + 6;                                              // above the wick
+  const H = Math.max(8, Math.round(10 + Math.sin(t / 110) * 1.2 + Math.sin(t / 53) * 0.8));
+  const sway = Math.sin(t / 260);
+
+  // Glow around the flame
+  sctx.globalAlpha = 0.18 + 0.06 * Math.sin(t / 150);
+  circle(sctx, fx, y - 6, 11, '#ffb13b');
+  sctx.globalAlpha = 1;
+
+  // Flame, bottom row first
+  for (let r = 0; r < H; r++) {
+    const f = r / H;
+    const w = f < 0.35 ? 2 : (f < 0.7 ? 3 : 4);
+    const ox = Math.round(sway * f * 1.5);
+    const xs = fx - Math.floor(w / 2) + ox;
+    const yy = y - 3 - r;
+    px(sctx, xs, yy, w, 1, '#ff6b1a');                           // outer flame
+    if (f < 0.7) px(sctx, xs + (w > 2 ? 1 : 0), yy, w > 2 ? w - 2 : w, 1, '#ffb13b');   // middle
+    if (f < 0.35) px(sctx, fx + ox, yy, 1, 1, '#fff6a8');        // bright core
+  }
+}
+
+// Little wisps of steam rising from the mug
+function drawCupSteam(t) {
+  const sx = CUP.x + 5;
+  for (let k = 0; k < 3; k++) {
+    const ph = ((t / 1100) + k / 3) % 1;
+    sctx.globalAlpha = 1 - ph;
+    px(sctx, sx + Math.round(Math.sin(ph * 6 + k) * 1.5), CUP.y - 2 - ph * 9, 1, 1, '#ffffff');
+  }
+  sctx.globalAlpha = 1;
+}
+
 function frame() {
   const t = performance.now();
   sctx.drawImage(base, 0, 0);
@@ -823,7 +1057,13 @@ function frame() {
     px(sctx, x - 1, 15, (Math.floor(t / 300) + i) % 2 ? '#ffd34d' : '#ffe98a', 3, 5);
   });
 
+  // Blinking lights around the wreath
+  WREATH_LIGHTS.forEach((L, i) => px(sctx, L.x, L.y, LIGHT_COLS[(i + Math.floor(t / 350)) % LIGHT_COLS.length], 2, 2));
+
   LIGHTS.forEach((L, i) => px(sctx, L.x, L.y, LIGHT_COLS[(i + Math.floor(t / 450)) % LIGHT_COLS.length]));
+
+  drawCandleFlame(t);
+  drawCupSteam(t);
 
   sctx.globalAlpha = 0.10 + 0.04 * Math.sin(t / 200);
   px(sctx, 26, 104, '#ff9a3c', 66, 32);
@@ -889,6 +1129,13 @@ function inRect(x, y, x1, y1, x2, y2) {
 }
 function hitAt(x, y) {
   if (trainBox && inRect(x, y, trainBox.x, trainBox.y, trainBox.x + TRAIN_W, trainBox.y + TRAIN_H)) return { type: 'train' };
+  for (let i = 0; i < FRAME_POS.length; i++) {
+    const p = FRAME_POS[i];
+    if (inRect(x, y, p.x, p.y, p.x + FRAME_SIZE, p.y + FRAME_SIZE)) return { type: 'frame', i };
+  }
+  if (inRect(x, y, BOOK.x - 8, BOOK.y - BOOK_H - 2, BOOK.x + 6, BOOK.y + 2)) return { type: 'book' };
+  if (inRect(x, y, CUP.x - 2, CUP.y - 4, CUP.x + 14, CUP.y + 14)) return { type: 'cup' };
+  if (inRect(x, y, CANDLE.x - 4, CANDLE.y - 10, CANDLE.x + 16, CANDLE.y + 16)) return { type: 'candle' };
   if (inRect(x, y, NOTE.x - 3, NOTE.y - 16, NOTE.x + 30, NOTE.y + 20)) return { type: 'note' };
   for (let i = 0; i < GIFT_POS.length; i++) {
     const g = GIFT_POS[i];
@@ -920,7 +1167,15 @@ scene.addEventListener('click', e => {
   const h = hitAt(p.x, p.y);
   if (!h) return;
   switch (h.type) {
+    case 'book':      openBook(); break;
     case 'train':     toast('Trainnnnn'); break;
+    case 'cup':       toast('Natalie u left ur He\'s cup on the windowsill. Finish it and add it to the stack!'); break;
+    case 'candle':    toast('Element Brooklyn Dusk in Eden candle on the mantle! The smell makes me think of sexy gorgeous Natalie Clyburn :)'); break;
+    case 'frame': {
+      const f = PICTURE_FRAMES[h.i];
+      showModal('A PICTURE OF US', [f ? f.caption : 'Our picture!'], f ? f.src : null);
+      break;
+    }
     case 'wreath':    toast('Element Brooklyn wreath scented candle?'); break;
     case 'note':
       showModal(NOTE_TITLE, NOTE_PARAS, null);
@@ -945,7 +1200,7 @@ scene.addEventListener('click', e => {
 });
 
 /* =====================================================
-   Toasts and modal
+   Toasts and modals
    ===================================================== */
 const toastEl = document.getElementById('toast');
 const modal = document.getElementById('modal');
@@ -980,6 +1235,42 @@ function showModal(title, paras, imgSrc) {
 function closeModal() { modal.hidden = true; }
 document.getElementById('m-close').addEventListener('click', closeModal);
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+/* ----- The gothic book ----- */
+const bookModal = document.getElementById('book-modal');
+const bkTitle = document.getElementById('bk-title');
+const bkBody = document.getElementById('bk-body');
+const bkCount = document.getElementById('bk-count');
+const bkPrev = document.getElementById('bk-prev');
+const bkNext = document.getElementById('bk-next');
+let bookPage = 0;
+
+function renderBook() {
+  bkTitle.textContent = BOOK_TITLE;
+  bkBody.innerHTML = '';
+  const text = BOOK_PAGES[bookPage];
+  const p = document.createElement('p');
+  // Gothic drop cap on the first letter
+  const cap = document.createElement('span');
+  cap.className = 'dropcap';
+  cap.textContent = text.charAt(0);
+  p.appendChild(cap);
+  p.appendChild(document.createTextNode(text.slice(1)));
+  bkBody.appendChild(p);
+  bkCount.textContent = `PAGE ${bookPage + 1} / ${BOOK_PAGES.length}`;
+  bkPrev.disabled = bookPage === 0;
+  bkNext.disabled = bookPage >= BOOK_PAGES.length - 1;
+}
+function openBook() {
+  bookPage = 0;
+  renderBook();
+  bookModal.hidden = false;
+}
+function closeBook() { bookModal.hidden = true; }
+bkPrev.addEventListener('click', () => { if (bookPage > 0) { bookPage--; renderBook(); } });
+bkNext.addEventListener('click', () => { if (bookPage < BOOK_PAGES.length - 1) { bookPage++; renderBook(); } });
+document.getElementById('bk-close').addEventListener('click', closeBook);
+bookModal.addEventListener('click', e => { if (e.target === bookModal) closeBook(); });
 
 /* =====================================================
    Background music

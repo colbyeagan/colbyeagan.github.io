@@ -36,14 +36,6 @@
     z-index: 2;
   }
   #hint { left: 12px; bottom: 12px; }
-  #music {
-    right: 12px;
-    bottom: 12px;
-    cursor: pointer;
-    font-family: 'Press Start 2P', monospace;
-    color: #fff6e5;
-    background: #c41e3a;
-  }
   #toast {
     position: fixed;
     left: 50%;
@@ -84,8 +76,8 @@
     border: 6px solid transparent;
     border-top: 8px solid #2a1d12;
   }
-  #toast[hidden], #modal[hidden], #book-modal[hidden], #bubble[hidden] { display: none; }
-  #modal, #book-modal {
+  #toast[hidden], #modal[hidden], #book-modal[hidden], #jukebox-modal[hidden], #bubble[hidden] { display: none; }
+  #modal, #book-modal, #jukebox-modal {
     position: fixed;
     inset: 0;
     z-index: 5;
@@ -121,6 +113,41 @@
     margin: 0 0 10px;
   }
   .mbox p { white-space: pre-line; }
+
+  /* Jukebox */
+  .jukebox-box {
+    background: linear-gradient(#2a0a12, #120306);
+    color: #fff6e5;
+    border: 4px solid #d8dde6;
+    box-shadow: 0 0 0 3px #b3223a, 6px 6px 0 #000;
+    font-family: 'VT323', monospace;
+    max-width: 480px;
+  }
+  .jukebox-box h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    color: #f8c537;
+    text-align: center;
+    margin: 0 0 12px;
+  }
+  .jb-now {
+    font-family: 'VT323', monospace;
+    font-size: 24px;
+    color: #ffe38a;
+    margin: 0 0 12px;
+  }
+  .jb-song {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 6px 0;
+    font-size: 9px;
+  }
+  .jb-song.active {
+    background: #f8c537;
+    color: #2a1d12;
+    box-shadow: inset -4px -4px 0 #b8861b, inset 4px 4px 0 #fff3b0, 4px 4px 0 #000;
+  }
 
   /* Gothic scribe book */
   .gothic {
@@ -234,13 +261,12 @@
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, a burgundy candle and a Carolina blue mug on the window sill, two books leaning against the window, stockings, a Christmas tree with a parrot perched on it, a toy train circling the tree, a sleeping dog, a wreath with lights, picture frames on the wall, and a note on the floor"></canvas>
+<canvas id="scene" aria-label="Cozy log cabin living room with a fireplace, a burgundy candle and a Carolina blue mug on the window sill, two books leaning against the window, a jukebox below the window, stockings, a Christmas tree with a parrot perched on it, a toy train circling the tree, a sleeping dog, a wreath with lights, picture frames on the wall, and a note on the floor"></canvas>
 
 <div id="hint" class="hud">CLICK AROUND TO EXPLORE</div>
 <div id="toast" hidden></div>
 <div id="bubble" hidden></div>
-<button id="music" class="hud" type="button">MUSIC: OFF</button>
-<audio id="bgm" src="music/last-christmas.mp3" loop preload="auto"></audio>
+<audio id="bgm" preload="none"></audio>
 
 <div id="modal" hidden>
   <div class="mbox">
@@ -260,6 +286,18 @@
       <button class="pixel-btn" id="bk-next" type="button">NEXT</button>
     </div>
     <button class="pixel-btn" id="bk-close" type="button" style="margin-top:12px">CLOSE BOOK</button>
+  </div>
+</div>
+
+<div id="jukebox-modal" hidden>
+  <div class="mbox jukebox-box">
+    <h2>JUKEBOX</h2>
+    <p class="jb-now" id="jb-now">NOW PLAYING: nothing</p>
+    <div id="jb-list"></div>
+    <div class="book-nav">
+      <button class="pixel-btn" id="jb-stop" type="button">STOP</button>
+      <button class="pixel-btn" id="jb-close" type="button">CLOSE</button>
+    </div>
   </div>
 </div>
 
@@ -292,6 +330,14 @@ const ORNAMENT_MEMORIES = [
   'Princess and fleetwood mac! U look so sexy as fleetwood mac ;)',
 ];
 
+// The jukebox songs. Put each MP3 in the "music" folder next to index.html, then list it here
+// with the name you want shown. Songs play in list order when one ends.
+const SONGS = [
+  { title: 'Last Christmas', file: 'music/last-christmas.mp3' },
+  { title: 'Christmas (Baby Please Come Home)', file: 'music/Christmas (Baby Please Come Home).mp3' },
+  { title: 'Feliz Navidad', file: 'music/Feliz Navidad.mp3' },
+];
+
 // Book 1 (gothic, leaning on the left of the sill). Paste the opening pages of your own copy of
 // the book into BOOK_PAGES, one entry per page (a blank line inside an entry starts a new paragraph).
 // The book's text is not included in this file.
@@ -309,9 +355,6 @@ const JUNGLE_PAGES = [
   'The cheetah camped out at the base of the tree for a little while, hoping that a very scared Marley would give up.\n\nBut the cheetah got hungry and tired of waiting, so he began creeping up the tree, one massive paw after the other.',
   'Marley, scared for his life, grabbed onto a giant apple (they\u2019re pretty big to him because he\u2019s so small) and pulled it from the tree.\n\nAs the cheetah crept closer, Marley startled and threw it as hard as he possibly could.\n\n\uD83D\uDCA5 PLUNK \uD83D\uDCA5',
 ];
-
-// Background music. Add your own copy of the song at this path (the file itself is not included).
-const MUSIC_TITLE = 'Last Christmas';
 
 // What the African grey parrot says when clicked.
 const PARROT_LINE = "Hey there, it's me, Alfie! Come to the river house to say hi! We can go paddleboarding and go to the tavern! Washington NC misses you so much Natalie :)";
@@ -356,6 +399,7 @@ const SW = 320, SH = 180;
 const CX = 166;                         // tree center x
 const TREE = { top: 28, bot: 146, max: 40 };
 const NOTE = { x: 224, y: 156 };        // the note on the floor
+const JUKEBOX = { x: 262, y: 116 };     // jukebox on the floor, below the window
 const BOOK_H = 15;
 // Gothic book on the window sill, leaning left against the frame
 const BOOK_A = { x: 222, y: 105, lean: -0.3 };
@@ -534,8 +578,27 @@ const CUP_SPRITE = makeSprite(12, 12, c => {
   px(c, 9, 8, 2, 1, BLUE);
 }, '#1a2a3a');
 
+// Jukebox: red cabinet with chrome trim, a teal glass panel with bubble tubes, a gold title
+// strip, a speaker grille and a base
+const JUKEBOX_SPRITE = makeSprite(22, 30, c => {
+  px(c, 0, 0, '#b3223a', 22, 30);          // red cabinet
+  px(c, 0, 0, '#d8dde6', 22, 2);           // chrome top
+  px(c, 0, 2, '#d8dde6', 1, 26);           // chrome sides
+  px(c, 21, 2, '#d8dde6', 1, 26);
+  px(c, 3, 4, '#1f8c86', 16, 11);          // teal glass
+  px(c, 3, 4, '#5fd0c8', 16, 1);
+  px(c, 6, 5, '#ffd34d', 2, 9);            // bubble tubes
+  px(c, 10, 5, '#ff6b7f', 2, 9);
+  px(c, 14, 5, '#ffd34d', 2, 9);
+  px(c, 2, 16, '#f8c537', 18, 3);          // title strip
+  px(c, 3, 20, 16, 6, '#2a1d12');          // speaker grille
+  for (let i = 0; i < 8; i++) px(c, 4 + (i % 4) * 4, 21 + Math.floor(i / 4) * 2, 1, 1, '#c9a84a');
+  px(c, 1, 27, 20, 2, '#7a1a2e');          // base
+  px(c, 0, 29, 3, 1, '#2a1d12');           // feet
+  px(c, 19, 29, 3, 1, '#2a1d12');
+}, '#2a0a10');
 
-
+// African grey parrot: grey body and head, pale eye, black beak, red tail
 const PARROT_SPRITE = makeSprite(11, 14, c => {
 
   // Head
@@ -569,8 +632,6 @@ const PARROT_SPRITE = makeSprite(11, 14, c => {
   px(c, 6, 12, '#704522', 1, 1);
 
 }, '#1a1d24');
-
-
 
 // Toy train engine and two cars, facing right (flipped when moving left)
 const TRAIN = makeSprite(TRAIN_W, TRAIN_H, c => {
@@ -856,7 +917,7 @@ function drawTrack(c) {
     const y = cy + ry * Math.sin(a);
     px(c, x, y, '#7a7a85');
     px(c, x, y + 1, '#7a7a85');
-    if (i % 12 === 0) px(c, x - 2, y, '#6b3f22', 5, 1);
+    if (i % 12 === 0) px(c, x - 2, y, 5, 1, '#6b3f22');
   }
 }
 
@@ -1074,6 +1135,7 @@ function drawStatic() {
   drawLeaningBook(c, BOOK_B, BOOK_JUNGLE);
   drawFloor(c);
   drawRug(c);
+  c.drawImage(JUKEBOX_SPRITE, JUKEBOX.x, JUKEBOX.y);
   drawTrack(c);
   drawWoodpile(c);
   drawFireplace(c);
@@ -1172,6 +1234,17 @@ function drawCupSteam(t) {
   sctx.globalAlpha = 1;
 }
 
+// Bubbles rising through the jukebox glass while a song plays
+function drawJukeboxBubbles(t) {
+  if (bgm.paused) return;
+  for (let k = 0; k < 4; k++) {
+    const ph = ((t / 700) + k / 4) % 1;
+    sctx.globalAlpha = 1 - ph * 0.6;
+    px(sctx, JUKEBOX.x + 5 + k * 3, JUKEBOX.y + 13 - ph * 9, 1, 1, '#fff6e5');
+  }
+  sctx.globalAlpha = 1;
+}
+
 function frame() {
   const t = performance.now();
   sctx.drawImage(base, 0, 0);
@@ -1195,6 +1268,7 @@ function frame() {
 
   drawCandleFlame(t);
   drawCupSteam(t);
+  drawJukeboxBubbles(t);
 
   sctx.globalAlpha = 0.10 + 0.04 * Math.sin(t / 200);
   px(sctx, 26, 104, '#ff9a3c', 66, 32);
@@ -1267,6 +1341,7 @@ function inRect(x, y, x1, y1, x2, y2) {
 }
 function hitAt(x, y) {
   if (trainBox && inRect(x, y, trainBox.x, trainBox.y, trainBox.x + TRAIN_W, trainBox.y + TRAIN_H)) return { type: 'train' };
+  if (inRect(x, y, JUKEBOX.x - 1, JUKEBOX.y - 1, JUKEBOX.x + 23, JUKEBOX.y + 31)) return { type: 'jukebox' };
   if (inRect(x, y, PARROT.x - 2, PARROT.y - 2, PARROT.x + 13, PARROT.y + 14)) return { type: 'parrot' };
   for (let i = 0; i < FRAME_POS.length; i++) {
     const p = FRAME_POS[i];
@@ -1307,6 +1382,7 @@ scene.addEventListener('click', e => {
   const h = hitAt(p.x, p.y);
   if (!h) return;
   switch (h.type) {
+    case 'jukebox':   openJukebox(); break;
     case 'parrot':
       showBubble(PARROT_LINE, PARROT.x + 5, PARROT.y - 2);
       break;
@@ -1444,30 +1520,61 @@ document.getElementById('bk-close').addEventListener('click', closeBook);
 bookModal.addEventListener('click', e => { if (e.target === bookModal) closeBook(); });
 
 /* =====================================================
-   Background music
-   Plays music/last-christmas.mp3 from the same folder.
-   Browsers only start audio after a click, so use the button.
+   Jukebox
+   Songs are MP3 files in the "music" folder, listed in SONGS.
+   Browsers only start audio after a click, so the songs start from the list.
    ===================================================== */
 const bgm = document.getElementById('bgm');
-const musicBtn = document.getElementById('music');
-bgm.addEventListener('error', () => {
-  if (bgm.dataset.failed) return;
-  toast('Add your copy of the song at music/last-christmas.mp3 to hear it.');
-  bgm.dataset.failed = '1';
+const jukeboxModal = document.getElementById('jukebox-modal');
+const jbList = document.getElementById('jb-list');
+const jbNow = document.getElementById('jb-now');
+let currentSong = -1;
+
+function buildJukeboxList() {
+  jbList.innerHTML = '';
+  SONGS.forEach((song, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pixel-btn jb-song' + (i === currentSong ? ' active' : '');
+    btn.textContent = `${i + 1}. ${song.title.toUpperCase()}`;
+    btn.addEventListener('click', () => playSong(i));
+    jbList.appendChild(btn);
+  });
+}
+function setNowPlaying(text) {
+  jbNow.textContent = text;
+}
+function playSong(i) {
+  currentSong = i;
+  bgm.src = SONGS[i].file;
+  bgm.play().then(() => {
+    setNowPlaying('NOW PLAYING: ' + SONGS[i].title);
+    buildJukeboxList();
+  }).catch(() => {
+    toast(`Add "${SONGS[i].file}" to the music folder to play this song.`);
+  });
+}
+function stopSong() {
+  bgm.pause();
+  bgm.removeAttribute('src');
+  bgm.load();
+  currentSong = -1;
+  setNowPlaying('NOW PLAYING: nothing');
+  buildJukeboxList();
+}
+function openJukebox() {
+  buildJukeboxList();
+  setNowPlaying(currentSong >= 0 && !bgm.paused ? 'NOW PLAYING: ' + SONGS[currentSong].title : 'NOW PLAYING: nothing');
+  jukeboxModal.hidden = false;
+}
+function closeJukebox() { jukeboxModal.hidden = true; }
+// When a song finishes, the next one in the list starts
+bgm.addEventListener('ended', () => {
+  if (currentSong >= 0) playSong((currentSong + 1) % SONGS.length);
 });
-musicBtn.addEventListener('click', async () => {
-  if (bgm.paused) {
-    try {
-      await bgm.play();
-      musicBtn.textContent = 'MUSIC: ON';
-    } catch (err) {
-      toast('Add your copy of the song at music/last-christmas.mp3 to hear it.');
-    }
-  } else {
-    bgm.pause();
-    musicBtn.textContent = 'MUSIC: OFF';
-  }
-});
+document.getElementById('jb-stop').addEventListener('click', stopSong);
+document.getElementById('jb-close').addEventListener('click', closeJukebox);
+jukeboxModal.addEventListener('click', e => { if (e.target === jukeboxModal) closeJukebox(); });
 
 /* =====================================================
    Start
